@@ -1,6 +1,7 @@
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/AuthContext'
 import LogoMark from './Logo'
+import { useTheme } from '../lib/ThemeContext'
 
 function Icon({ name, size = 20 }) {
   const common = {
@@ -95,6 +96,7 @@ function MobileNav() {
 
 export default function Shell() {
   const { session, signOut, username } = useAuth()
+  const { theme, toggleTheme } = useTheme()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -146,6 +148,18 @@ export default function Shell() {
                 {username}
               </span>
             </div>
+
+            {/* Dark mode toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle dark mode"
+              title={theme === 'dark' ? 'Switch to light' : 'Switch to dark'}
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-paper text-ink-soft transition hover:text-ink"
+            >
+              {theme === 'dark' ? '☀️' : '🌙'}
+            </button>
+
             <button
               type="button"
               onClick={handleSignOut}
