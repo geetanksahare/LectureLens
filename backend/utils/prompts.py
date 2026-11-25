@@ -126,9 +126,16 @@ Return ONLY JSON in this format:
 {{"correct": true or false, "feedback": "one short sentence of feedback"}}
 """
 
+
+# ---------------------------------------------------------
+# RAG Q&A PROMPTS (used by api/services/rag_service.py)
+# ---------------------------------------------------------
+
 def grounded_answer_prompt(question, context_chunks):
-    context = "\n\n".join(context_chunks)
-    return f"""You are answering a student's question using ONLY the lecture transcript excerpts below.
+    context = "\n\n---\n\n".join(context_chunks)
+    return f"""You are a teaching assistant answering a student's question about a recorded lecture.
+
+The excerpts below come from an automatic speech-to-text transcript of the lecture. It may contain recognition errors (misheard or misspelled words, names and technical terms), so read it sensibly.
 
 TRANSCRIPT EXCERPTS:
 {context}
@@ -136,30 +143,33 @@ TRANSCRIPT EXCERPTS:
 QUESTION: {question}
 
 RULES:
-- Answer using ONLY information contained in the excerpts above
-- Do NOT use any outside knowledge
-- If the excerpts do not contain enough information to answer, respond exactly with: "NOT_COVERED"
-- Keep the answer concise and directly address the question
+- Use ONLY the excerpts above. Do not use outside knowledge and do not guess.
+- You may combine information from several excerpts.
+- If the excerpts answer only part of the question, answer that part and say what is not mentioned.
+- If the excerpts contain nothing relevant to the question, reply with exactly: NOT_COVERED
+- Otherwise answer in 1-4 plain sentences, describing what the lecturer says.
 
 ANSWER:"""
 
 
 def general_knowledge_answer_prompt(question):
-    return f"""Answer the following question using your general knowledge, but be honest about uncertainty.
+    return f"""A student asked a question that could not be found in their lecture transcript.
 
 QUESTION: {question}
 
 RULES:
-- If this asks about specific, niche, or private details of a real product/company/website (e.g. internal pricing mechanics, specific payment processors used, undocumented features) that you do not have reliable, verifiable knowledge of, say so plainly instead of guessing or inventing plausible-sounding details.
-- Only state something as fact if you are actually confident it is true and well-established.
-- It's better to say "I don't have reliable information about this specific detail" than to produce a plausible-sounding guess.
-- Keep the answer concise.
+- Begin your reply with exactly: "This isn't covered in the lecture."
+- If the question is about this specific lecture, course, instructor, a story told in class, course policies or prerequisites, add nothing else. You cannot know those details.
+- If it is a general concept question, you may then add one or two sentences of well-established general knowledge, introduced with "In general,".
+- Never guess, and never claim to know what the lecturer said.
 
 ANSWER:"""
 
+
 # ---------------------------------------------------------
-# COMBINED PROMPT (used by summarizer.py's process_chunk_combined)
+# COMBINED PROMPTS (used by summarizer.py)
 # ---------------------------------------------------------
+
 def combined_chunk_prompt(chunk_text, include_quiz=True, num_mcqs=3, num_short=1):
     quiz_instructions = ""
     quiz_fields = ""
@@ -193,6 +203,7 @@ Return ONLY valid JSON, no markdown fences, no preamble, no text outside the JSO
   "glossary": [{{"term": "...", "definition": "..."}}]{quiz_fields}
 }}
 """
+
 
 def combined_processing_prompt(chunk_text, include_quiz=False, num_mcqs=3, num_short_answers=1):
     quiz_instructions = ""

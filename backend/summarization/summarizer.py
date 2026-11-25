@@ -7,17 +7,24 @@ chunk, to stay within Groq's free-tier token-per-minute limits.
 """
 
 import os
+import re
 import json
 import time
-from groq import Groq, RateLimitError
+from groq import Groq, RateLimitError, APITimeoutError, APIConnectionError
 from utils.config import GROQ_API_KEY, MODEL_NAME, CHUNK_MAX_WORDS, GLOSSARY_PATH, MCQS_PER_CHUNK, SHORT_ANSWERS_PER_CHUNK
 from utils import prompts
 
-client = Groq(api_key=GROQ_API_KEY, timeout=30.0)
+client = Groq(api_key=GROQ_API_KEY, timeout=60.0)
 MODEL = MODEL_NAME
 
 
+def _clean(text):
+    # Some models put hidden reasoning in <think> tags; remove it from the output
+    return re.sub(r"<think>.*?</think>", "", text or "", flags=re.DOTALL).strip()
+
+
 def chunk_transcript(segments, max_words=CHUNK_MAX_WORDS):
+    """Large chunks for summaries and quizzes."""
     chunks = []
     current_words = 0
     current_text = []
@@ -50,7 +57,39 @@ def chunk_transcript(segments, max_words=CHUNK_MAX_WORDS):
     return chunks
 
 
+def chunk_for_rag(segments, max_words=120, overlap_segments=1):
+    """
+    Small overlapping chunks for retrieval (RAG only).
+    Summaries/quizzes keep using chunk_transcript().
+    Same output keys as chunk_transcript: start, end, text.
+    """
+    segments = [s for s in segments if s.get("text", "").strip()]
+    chunks, current, words = [], [], 0
+
+    for seg in segments:
+        seg_words = len(seg["text"].split())
+        if current and words + seg_words > max_words:
+            chunks.append(current)
+            current = current[-overlap_segments:] if overlap_segments else []
+            words = sum(len(s["text"].split()) for s in current)
+        current.append(seg)
+        words += seg_words
+
+    if current:
+        chunks.append(current)
+
+    return [
+        {
+            "start": c[0]["start"],
+            "end": c[-1]["end"],
+            "text": " ".join(s["text"].strip() for s in c),
+        }
+        for c in chunks
+    ]
+
+
 def call_llm(prompt, temperature=0.4, max_tokens=1500, max_retries=5):
+    last_err = None
     for attempt in range(max_retries):
         try:
             response = client.chat.completions.create(
@@ -59,20 +98,36 @@ def call_llm(prompt, temperature=0.4, max_tokens=1500, max_retries=5):
                 temperature=temperature,
                 max_tokens=max_tokens,
             )
-            content = response.choices[0].message.content.strip()
+            choice = response.choices[0]
+            content = _clean(choice.message.content)
+            if choice.finish_reason == "length":
+                print(f"[summarizer] WARNING: output hit max_tokens ({max_tokens}); JSON may be cut off")
             if not content:
+                last_err = RuntimeError("Model returned an empty response (likely consumed by reasoning tokens).")
                 if attempt == max_retries - 1:
-                    raise RuntimeError("Model returned an empty response after all retries (likely consumed by reasoning tokens).")
+                    raise last_err
                 print(f"[summarizer] Empty response received, retrying (attempt {attempt + 1}/{max_retries})...")
+                max_tokens = min(max_tokens * 2, 6000)  # retry with a bigger budget
                 time.sleep(2)
                 continue
             return content
-        except RateLimitError:
+        except (RateLimitError, APITimeoutError, APIConnectionError) as e:
+            last_err = e
             if attempt == max_retries - 1:
                 raise
             wait_time = 2 ** attempt
-            print(f"[summarizer] Rate limit hit, retrying in {wait_time}s (attempt {attempt + 1}/{max_retries})...")
+            print(f"[summarizer] {type(e).__name__}, retrying in {wait_time}s (attempt {attempt + 1}/{max_retries})...")
             time.sleep(wait_time)
+    raise last_err or RuntimeError("LLM call failed")
+
+
+def _extract_json(raw):
+    """Strip code fences and any text around the outermost JSON object."""
+    raw = raw.replace("```json", "").replace("```", "").strip()
+    start, end = raw.find("{"), raw.rfind("}")
+    if start != -1 and end > start:
+        raw = raw[start:end + 1]
+    return raw
 
 
 def process_transcript(segments, include_quiz=False, mcqs_per_chunk=MCQS_PER_CHUNK, short_answers_per_chunk=SHORT_ANSWERS_PER_CHUNK):
@@ -102,7 +157,7 @@ def process_transcript(segments, include_quiz=False, mcqs_per_chunk=MCQS_PER_CHU
             num_short_answers=short_answers_per_chunk,
         )
         raw = call_llm(prompt, temperature=0.4, max_tokens=3000 if include_quiz else 2000)
-        raw = raw.replace("```json", "").replace("```", "").strip()
+        raw = _extract_json(raw)
 
         try:
             parsed = json.loads(raw)
@@ -110,8 +165,8 @@ def process_transcript(segments, include_quiz=False, mcqs_per_chunk=MCQS_PER_CHU
             print(f"Warning: could not parse LLM response for chunk {i+1}: {e}")
             print(f"RAW RESPONSE WAS:\n{raw}\n{'='*50}")
             parsed = {"technical_summary": "", "simple_summary": "", "glossary": [], "mcqs": [], "short_answers": []}
-            
-        glossary = parsed.get("glossary", [])
+
+        glossary = [t for t in parsed.get("glossary", []) if isinstance(t, dict)]
         for term in glossary:
             term["timestamp"] = round(chunk["start"], 1)
 
@@ -125,12 +180,12 @@ def process_transcript(segments, include_quiz=False, mcqs_per_chunk=MCQS_PER_CHU
         })
 
         if include_quiz:
-            mcqs = parsed.get("mcqs", [])
+            mcqs = [q for q in parsed.get("mcqs", []) if isinstance(q, dict)]
             for q in mcqs:
                 q["timestamp"] = round(chunk["start"], 1)
                 q["type"] = "mcq"
 
-            short_answers = parsed.get("short_answers", [])
+            short_answers = [q for q in parsed.get("short_answers", []) if isinstance(q, dict)]
             for q in short_answers:
                 q["timestamp"] = round(chunk["start"], 1)
                 q["type"] = "short_answer"

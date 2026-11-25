@@ -30,8 +30,15 @@ from utils.config import (
 # ---------------------------------------------------------
 def load_model(model_size=WHISPER_MODEL_SIZE, device=WHISPER_DEVICE, compute_type=WHISPER_COMPUTE_TYPE):
     print(f"Loading Whisper model: {model_size} ({device}, {compute_type})...")
-    model = WhisperModel(model_size, device=device, compute_type=compute_type)
-    return model
+    try:
+        return WhisperModel(model_size, device=device, compute_type=compute_type)
+    except Exception as e:
+        # GPU unavailable or driver too old -> fall back to CPU
+        if device == "cpu":
+            raise
+        print(f"Could not load Whisper on '{device}' ({e}).")
+        print("Falling back to CPU (int8). This is slower but works on any machine.")
+        return WhisperModel(model_size, device="cpu", compute_type="int8")
 
 
 # ---------------------------------------------------------
