@@ -359,7 +359,7 @@ select:focus-visible,
     background: var(--color-ink);
     --sweep: var(--color-brand-500);
   }
-  .btn-dark:hover:not(:disabled) { color: var(--color-ink); }
+  .btn-dark:hover:not(:disabled) { color: #1a1423; }
 
   .btn-secondary {
     color: var(--color-ink);
@@ -635,4 +635,65 @@ html.theme-fade *::after {
 }
 @media (prefers-reduced-motion: reduce) {
   html.theme-fade, html.theme-fade * { transition: none !important; }
+}
+
+/* ==================================================================
+   DARK MODE FIXES: text on coloured (orange / gold / gradient) surfaces
+
+   In dark mode --color-ink flips to a light colour, which made text and
+   icons on the bright gradient cards, orange buttons, the logo tile,
+   avatar, etc. invisible. Inside any bright, accent-coloured surface we
+   restore the LIGHT-theme ink values, so every descendant that uses
+   text-ink / text-ink-soft / text-ink/80 ... stays dark and readable.
+================================================================== */
+:root[data-theme="dark"] :is(
+  .card-gradient,
+  .btn-primary,
+  .primary-button,
+  .bg-brand-400,
+  .bg-brand-500,
+  .bg-brand-600,
+  .bg-gold-400,
+  .bg-gold-500,
+  .from-brand-400
+) {
+  --color-ink: #1a1423;
+  --color-ink-soft: #4d4557;
+  --color-ink-muted: #5f566b;
+}
+
+/* gradient cards: explicit dark text + icon tile that stays light */
+:root[data-theme="dark"] .card-gradient { color: #1a1423; }
+:root[data-theme="dark"] .card-gradient .bg-white\/85 {
+  background-color: rgba(255, 255, 255, 0.9);
+  color: #1a1423;
+}
+
+/* primary button: dark fill on hover (with an orange outline so it
+   never disappears into the dark page) and always-white hover text */
+:root[data-theme="dark"] .btn-primary { --sweep: #1a1423; }
+:root[data-theme="dark"] .btn-primary:hover:not(:disabled) {
+  color: #fff;
+  border-color: var(--color-brand-500);
+}
+
+/* dark button is light-on-dark in the light theme; invert for dark */
+:root[data-theme="dark"] .btn-dark {
+  color: #1a1423;
+  background: #f4eef9;
+  --sweep: var(--color-brand-500);
+}
+:root[data-theme="dark"] .btn-dark:hover:not(:disabled) { color: #1a1423; }
+
+/* secondary button: keep text readable on its hover sweep */
+:root[data-theme="dark"] .btn-secondary:hover:not(:disabled) { color: var(--color-ink); }
+
+/* amber notice boxes follow the dark palette too */
+:root[data-theme="dark"] {
+  --color-amber-50: #2b2110;
+  --color-amber-100: #3a2c12;
+  --color-amber-200: #5c4417;
+  --color-amber-300: #8a6720;
+  --color-amber-700: #fbbf24;
+  --color-amber-900: #fde68a;
 }

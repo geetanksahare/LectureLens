@@ -23,22 +23,59 @@ function ButtonSpinner() {
   )
 }
 
+function EyeIcon({ off }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+      {off && <path d="m3 3 18 18" />}
+    </svg>
+  )
+}
+
 function Field({ id, label, type, value, onChange, placeholder, autoComplete }) {
+  const [show, setShow] = useState(false)
+  const isPassword = type === 'password'
+
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-semibold text-ink">
         {label}
       </label>
-      <input
-        id={id}
-        type={type}
-        value={value}
-        onChange={onChange}
-        required
-        autoComplete={autoComplete}
-        placeholder={placeholder}
-        className="input"
-      />
+      <div className="relative">
+        <input
+          id={id}
+          type={isPassword && show ? 'text' : type}
+          value={value}
+          onChange={onChange}
+          required
+          autoComplete={autoComplete}
+          placeholder={placeholder}
+          className={`input ${isPassword ? '!pr-12' : ''}`}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShow((s) => !s)}
+            aria-label={show ? 'Hide password' : 'Show password'}
+            aria-pressed={show}
+            title={show ? 'Hide password' : 'Show password'}
+            className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted transition hover:text-ink"
+          >
+            <EyeIcon off={show} />
+          </button>
+        )}
+      </div>
     </div>
   )
 }
