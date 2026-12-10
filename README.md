@@ -78,26 +78,24 @@ Transcription runs locally with `faster-whisper`, language generation is handled
 
 ```mermaid
 flowchart LR
-    U["Student<br/>(Browser)"] --> FE["React + Vite Frontend<br/>port 3000"]
+    U[Student Browser] --> FE[React and Vite Frontend - port 3000]
+    FE -->|Sign up and sign in| AUTH[Supabase Auth]
+    FE -->|REST with Bearer JWT| API[FastAPI Backend - port 8000]
+    API -->|Verify token| AUTH
+    API -->|Raw video| B2[Backblaze B2 Storage]
+    API -->|Rows and vector search| DB[Supabase Postgres]
+    API -->|JSON, SRT and VTT files| ST[Supabase Storage - outputs bucket]
+    API -->|Background task| FF
 
-    FE -- "Sign up / Sign in" --> AUTH["Supabase Auth"]
-    FE -- "REST + Bearer JWT<br/>(/api proxy)" --> API["FastAPI Backend<br/>port 8000"]
-
-    API -- "Verify token" --> AUTH
-    API -- "Raw video" --> B2[("Backblaze B2<br/>S3-compatible")]
-    API -- "Rows + pgvector search" --> DB[("Supabase Postgres")]
-    API -- "Generated JSON / SRT / VTT" --> ST[("Supabase Storage<br/>'outputs' bucket")]
-
-    subgraph Worker["Background Processing (FastAPI BackgroundTasks)"]
+    subgraph Worker [Background Processing]
         direction TB
-        FF["FFmpeg<br/>audio extraction"] --> WH["faster-whisper<br/>transcription"]
-        WH --> EMB["all-MiniLM-L6-v2<br/>embeddings"]
-        WH --> LLM["Groq LLM<br/>openai/gpt-oss-20b"]
+        FF[FFmpeg audio extraction] --> WH[faster-whisper transcription]
+        WH --> EMB[all-MiniLM-L6-v2 embeddings]
+        WH --> LLM[Groq LLM - gpt-oss-20b]
     end
 
-    API --> Worker
-    Worker --> DB
-    Worker --> ST
+    EMB --> DB
+    LLM --> ST
 ```
 
 The system follows a clear separation of concerns:
@@ -163,10 +161,10 @@ LectureLens deliberately uses two different chunk sizes because the two consumer
 
 ```mermaid
 flowchart TB
-    T["Timestamped transcript segments"] --> A["Generation chunks<br/>~1000 words"]
-    T --> B["Retrieval chunks<br/>~120 words, 1-segment overlap"]
-    A --> A1["Enough context for coherent<br/>summaries and quiz questions,<br/>with few LLM calls"]
-    B --> B1["Precise semantic matches<br/>and tight timestamps<br/>for the chatbot"]
+    T[Timestamped transcript segments] --> A[Generation chunks - about 1000 words]
+    T --> B[Retrieval chunks - about 120 words with overlap]
+    A --> A1[Enough context for summaries and quizzes with few LLM calls]
+    B --> B1[Precise matches and tight timestamps for the chatbot]
 ```
 
 ### Combined generation call
@@ -181,17 +179,17 @@ The Lecture Companion answers questions using Retrieval-Augmented Generation so 
 
 ```mermaid
 flowchart TD
-    Q["Student question"] --> E["Embed question<br/>all-MiniLM-L6-v2"]
-    E --> S["pgvector similarity search<br/>match_transcript_chunks (top-k = 5)"]
-    S --> C{"Best similarity<br/>>= threshold (0.25)?"}
-    C -- "No" --> F["Fallback"]
-    C -- "Yes" --> G["Grounded prompt<br/>with retrieved chunks"]
-    G --> V{"Model replies<br/>NOT_COVERED?"}
-    V -- "Yes" --> F
-    V -- "No" --> R1["Answer + source: lecture<br/>+ supporting timestamps"]
-    F --> GK{"General fallback<br/>enabled?"}
-    GK -- "Yes" --> R2["Answer + source: general_knowledge"]
-    GK -- "No" --> R3["'This isn't covered in the lecture.'<br/>source: not_covered"]
+    Q[Student question] --> E[Embed question with all-MiniLM-L6-v2]
+    E --> S[pgvector search for top 5 chunks]
+    S --> C{Similarity above threshold?}
+    C -->|No| F[Fallback]
+    C -->|Yes| G[Grounded prompt with retrieved chunks]
+    G --> V{Model says NOT_COVERED?}
+    V -->|Yes| F
+    V -->|No| R1[Answer from lecture with timestamps]
+    F --> GK{General fallback enabled?}
+    GK -->|Yes| R2[Answer from general knowledge]
+    GK -->|No| R3[Reply: not covered in the lecture]
 ```
 
 Every answer carries a `source` field, so the interface can tell the student whether an answer came from the lecture itself or from general knowledge. This two-stage guard (a similarity threshold followed by an explicit `NOT_COVERED` check by the model) reduces hallucinated "lecture" answers.
@@ -202,14 +200,14 @@ Every answer carries a `source` field, so the interface can tell the student whe
 
 ```mermaid
 flowchart LR
-    A["Student chooses<br/>number of questions"] --> B["Answers MCQs and<br/>short-answer questions"]
-    B --> C["POST /quiz/{id}/submit"]
-    C --> D["MCQs: exact match<br/>against correct option"]
-    C --> E["Short answers:<br/>LLM grading vs model answer"]
-    D --> F["Score + per-question<br/>results and feedback"]
+    A[Student chooses number of questions] --> B[Answers MCQs and short questions]
+    B --> C[Submit quiz to API]
+    C --> D[MCQs checked against correct option]
+    C --> E[Short answers graded by LLM]
+    D --> F[Score and per-question feedback]
     E --> F
-    F --> G["Weak areas:<br/>each wrong answer linked<br/>to its lecture timestamp"]
-    F --> H[("quiz_results table")]
+    F --> G[Weak areas linked to lecture timestamps]
+    F --> H[Saved to quiz_results table]
 ```
 
 Each question inherits the start timestamp of the chunk it was generated from, so a wrong answer points the student directly to the part of the lecture they should rewatch.
@@ -222,12 +220,12 @@ Every upload is fingerprinted with a SHA-256 hash of its content before any expe
 
 ```mermaid
 flowchart TD
-    U["Upload received"] --> H["Compute SHA-256"]
-    H --> S{"Same user already<br/>processed this file?"}
-    S -- "Yes" --> R1["Return existing lecture instantly"]
-    S -- "No" --> O{"Another user already<br/>processed this file?"}
-    O -- "Yes" --> R2["Create new lecture record that<br/>points to the shared video and outputs<br/>(no reprocessing, no extra storage)"]
-    O -- "No" --> P["Upload to B2 and queue<br/>full processing pipeline"]
+    U[Upload received] --> H[Compute SHA-256 hash]
+    H --> S{Same user already processed it?}
+    S -->|Yes| R1[Return existing lecture instantly]
+    S -->|No| O{Another user already processed it?}
+    O -->|Yes| R2[New record pointing to shared video and outputs]
+    O -->|No| P[Upload to B2 and run full pipeline]
 ```
 
 This saves transcription time, LLM tokens and storage, and makes popular lectures available to new users immediately.
