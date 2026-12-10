@@ -201,6 +201,32 @@ function GlossaryTab({ url }) {
   )
 }
 
+const MAX_SHORT_ANSWERS = 3
+
+// Pick k items spread evenly across the list (keeps original order)
+function pickEvenly(items, k) {
+  if (k >= items.length) return items
+  if (k <= 0) return []
+  const idx = new Set(Array.from({ length: k }, (_, i) => Math.floor((i * items.length) / k)))
+  return items.filter((_, i) => idx.has(i))
+}
+
+// <=10: no options. 11-19: 10, (total-3), total. >=20: steps of 5, then total.
+function getCountOptions(total) {
+  if (total <= 10) return []
+  if (total < 20) {
+    const opts = [10]
+    if (total - 3 > 10) opts.push(total - 3)
+    opts.push(total)
+    return opts
+  }
+  const opts = []
+  for (let n = 10; n <= total; n += 5) opts.push(n)
+  if (opts[opts.length - 1] !== total) opts.push(total)
+  return opts
+}
+
+
 function QuizTab({ lectureId, url }) {
   const [quiz, setQuiz] = useState(null)
   const [answers, setAnswers] = useState({})       // MCQ: questionText → chosenKey
@@ -209,6 +235,7 @@ function QuizTab({ lectureId, url }) {
   const [submitting, setSubmitting] = useState(false)
   const [showWarning, setShowWarning] = useState(false)
   const [err, setErr] = useState('')
+  const [count, setCount] = useState(null)   // chosen number of questions
 
   useEffect(() => {
     if (!url) { setErr('No quiz generated for this lecture.'); return }
@@ -221,11 +248,48 @@ function QuizTab({ lectureId, url }) {
   if (err && !quiz) return <InfoBox>{err}</InfoBox>
   if (!quiz) return <LoadingLines label="Loading quiz" />
 
-  const allMcqs = (quiz.quiz ?? []).flatMap(section => section.mcqs ?? [])
-  const allShortAnswers = (quiz.quiz ?? []).flatMap(section => section.short_answers ?? [])
-  const totalQuestions = allMcqs.length + allShortAnswers.length
+  const fullMcqs = (quiz.quiz ?? []).flatMap(section => section.mcqs ?? [])
+  // cap at 3 (also covers older quizzes generated before this change)
+  const allShortAnswers = pickEvenly(
+    (quiz.quiz ?? []).flatMap(section => section.short_answers ?? []),
+    MAX_SHORT_ANSWERS
+  )
+  const poolTotal = fullMcqs.length + allShortAnswers.length
 
-  if (totalQuestions === 0) return <InfoBox tone="neutral">No questions found in this quiz.</InfoBox>
+  if (poolTotal === 0) return <InfoBox tone="neutral">No questions found in this quiz.</InfoBox>
+
+  const countOptions = getCountOptions(poolTotal)
+
+  // Step 1: let the user choose how many questions (only when more than 10 exist)
+  if (countOptions.length > 0 && count === null) {
+    return (
+      <div className="card flex w-full flex-col items-center justify-center gap-8 px-6 py-14 text-center sm:px-12">
+        <div>
+          <h3 className="text-2xl font-bold text-ink">How many questions would you like?</h3>
+          <p className="mt-2 text-base text-ink-soft">
+            This lecture has {poolTotal} questions available.
+          </p>
+        </div>
+        <div className="flex w-full flex-wrap items-center justify-center gap-4">
+          {countOptions.map(n => (
+            <button
+              key={n}
+              className="btn btn-primary min-w-[10rem] !px-8 !py-4 text-base"
+              onClick={() => setCount(n)}
+            >
+              {n} questions
+            </button>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  // Step 2: build the question set (short answers always included, MCQs fill the rest)
+  const allMcqs = countOptions.length > 0
+    ? pickEvenly(fullMcqs, Math.max(0, count - allShortAnswers.length))
+    : fullMcqs
+  const totalQuestions = allMcqs.length + allShortAnswers.length
 
   const answeredCount = Object.keys(answers).length + Object.values(shortAnswers).filter(v => v.trim() !== '').length
 
@@ -242,7 +306,8 @@ function QuizTab({ lectureId, url }) {
       allMcqs.forEach(q => { if (answers[q.question]) mcqAnswers[q.question] = answers[q.question] })
       const shortAnswerPayload = {}
       allShortAnswers.forEach(q => { if (shortAnswers[q.question]) shortAnswerPayload[q.question] = shortAnswers[q.question] })
-      const res = await api.submitQuiz(lectureId, mcqAnswers, shortAnswerPayload)
+      const selectedQuestions = [...allMcqs, ...allShortAnswers].map(q => q.question)
+      const res = await api.submitQuiz(lectureId, mcqAnswers, shortAnswerPayload, selectedQuestions)
       setResult(res)
     } catch (e) {
       setErr(e.message)

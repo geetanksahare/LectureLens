@@ -61,7 +61,7 @@ CHUNK_MAX_WORDS = 1000
 # QUIZ SETTINGS
 # ---------------------------------------------------------
 MCQS_PER_CHUNK = 3
-SHORT_ANSWERS_PER_CHUNK = 1
+SHORT_ANSWERS_PER_CHUNK = 3
 
 # ---------------------------------------------------------
 # COMBINED-CALL TOKEN BUDGETS

@@ -51,14 +51,39 @@ def call_llm(prompt, temperature=0.2, max_tokens=150, max_retries=5):
             time.sleep(wait_time)
 
 
+MAX_SHORT_ANSWERS = 3
+
+
+def _pick_evenly(n, k):
+    """Return k indices spread evenly across range(n) (all of them if n <= k)."""
+    if n <= k:
+        return list(range(n))
+    return sorted({int(i * n / k) for i in range(k)})
+
+
 def build_quiz_output(processed: dict) -> dict:
     """
     Extracts the {"quiz": [...]} shape from a process_transcript()
     result that included quiz_sections (include_quiz=True).
+    Short answers are capped at MAX_SHORT_ANSWERS across the whole lecture
+    (no minimum), picked evenly so they cover the full video.
     """
     quiz_sections = processed.get("quiz_sections", [])
-    return {"quiz": quiz_sections}
 
+    flat = [
+        (si, qi)
+        for si, section in enumerate(quiz_sections)
+        for qi in range(len(section.get("short_answers", [])))
+    ]
+    keep = {flat[i] for i in _pick_evenly(len(flat), MAX_SHORT_ANSWERS)}
+
+    for si, section in enumerate(quiz_sections):
+        section["short_answers"] = [
+            q for qi, q in enumerate(section.get("short_answers", []))
+            if (si, qi) in keep
+        ]
+
+    return {"quiz": quiz_sections}
 
 def generate_quiz(chunks_or_segments, mcqs_per_chunk=MCQS_PER_CHUNK, short_answers_per_chunk=SHORT_ANSWERS_PER_CHUNK):
     """

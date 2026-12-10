@@ -1,7 +1,8 @@
 from quiz_generation.quiz_generator import grade_short_answer
 
 
-def grade_submission(quiz_data: dict, mcq_answers: dict, short_answers: dict):
+def grade_submission(quiz_data: dict, mcq_answers: dict, short_answers: dict, selected_questions=None):
+    selected = set(selected_questions) if selected_questions is not None else None
     """
     quiz_data: the saved quiz.json content -> {"quiz": [{"mcqs": [...], "short_answers": [...]}, ...]}
     mcq_answers: {question_text: chosen_option_letter}
@@ -16,6 +17,8 @@ def grade_submission(quiz_data: dict, mcq_answers: dict, short_answers: dict):
 
     for section in quiz_data["quiz"]:
         for q in section["mcqs"]:
+            if selected is not None and q["question"] not in selected:
+                continue
             total_questions += 1
             student_choice = mcq_answers.get(q["question"])
             is_correct = student_choice == q["correct_option"]
@@ -39,6 +42,8 @@ def grade_submission(quiz_data: dict, mcq_answers: dict, short_answers: dict):
             })
 
         for q in section["short_answers"]:
+            if selected is not None and q["question"] not in selected:
+                continue
             total_questions += 1
             student_answer = short_answers.get(q["question"], "")
             grade_result = grade_short_answer(q["question"], q["model_answer"], student_answer)

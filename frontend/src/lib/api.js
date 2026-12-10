@@ -99,12 +99,13 @@ export const api = {
   getLecture: (id) => request('GET', `/lectures/${id}`),
 
   // Quiz
-  submitQuiz: (lectureId, mcqAnswers, shortAnswers = {}) =>
+  submitQuiz: (lectureId, mcqAnswers, shortAnswers = {}, selectedQuestions = null) =>
     request('POST', `/quiz/${lectureId}/submit`, {
       mcq_answers: mcqAnswers,
       short_answers: shortAnswers,
+      selected_questions: selectedQuestions,
     }),
-
+    
   // Chatbot / RAG
   askQuestion: (lectureId, question) =>
     request('POST', `/lectures/${lectureId}/ask`, { question }),

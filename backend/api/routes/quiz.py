@@ -12,7 +12,7 @@ router = APIRouter()
 class QuizSubmission(BaseModel):
     mcq_answers: dict[str, str] = {}
     short_answers: dict[str, str] = {}
-
+    selected_questions: list[str] | None = None
 
 @router.post("/quiz/{lecture_id}/submit")
 def submit_quiz(lecture_id: str, submission: QuizSubmission, user_id: str = Depends(get_current_user)):
@@ -48,9 +48,9 @@ def submit_quiz(lecture_id: str, submission: QuizSubmission, user_id: str = Depe
         raise HTTPException(status_code=500, detail=f"Failed to load quiz data: {str(e)}")
 
     score, total_questions, detailed_results, weak_areas = grade_submission(
-        quiz_data, submission.mcq_answers, submission.short_answers
+        quiz_data, submission.mcq_answers, submission.short_answers,
+        submission.selected_questions,
     )
-
     try:
         supabase.table("quiz_results").insert({
             "lecture_id": lecture_id,
