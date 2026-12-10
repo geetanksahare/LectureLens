@@ -207,6 +207,7 @@ function QuizTab({ lectureId, url }) {
   const [shortAnswers, setShortAnswers] = useState({}) // Short answer: questionText → typed text
   const [result, setResult] = useState(null)
   const [submitting, setSubmitting] = useState(false)
+  const [showWarning, setShowWarning] = useState(false)
   const [err, setErr] = useState('')
 
   useEffect(() => {
@@ -228,7 +229,13 @@ function QuizTab({ lectureId, url }) {
 
   const answeredCount = Object.keys(answers).length + Object.values(shortAnswers).filter(v => v.trim() !== '').length
 
+  function handleSubmitClick() {
+    if (answeredCount < totalQuestions) setShowWarning(true)
+    else handleSubmit()
+  }
+
   async function handleSubmit() {
+    setShowWarning(false)
     setSubmitting(true); setErr('')
     try {
       const mcqAnswers = {}
@@ -253,9 +260,9 @@ function QuizTab({ lectureId, url }) {
   const progressPct = Math.round((answeredCount / totalQuestions) * 100)
 
   return (
-    <div className="card flex h-[600px] flex-col overflow-hidden">
+     <div className="flex flex-col gap-4">
       {/* Fixed header: never scrolls */}
-      <div className="shrink-0 border-b border-line bg-white px-4 py-4 sm:px-6">
+      <div className="shrink-0">
         {result ? (
           <div className={`animate-in flex items-center gap-4 rounded-2xl border-2 p-4 ${pct >= 70 ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
             <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${pct >= 70 ? 'bg-emerald-500 text-white' : 'bg-gold-400 text-ink'}`}>
@@ -283,8 +290,9 @@ function QuizTab({ lectureId, url }) {
         )}
       </div>
 
-      {/* Scrolling area: only the questions move */}
-      <div className="scroll-box min-h-0 flex-1 p-4 sm:p-6">
+      {/* Card with only the questions; this is the part that scrolls */}
+      <div className="card h-[600px] overflow-hidden">
+      <div className="scroll-box h-full p-4 sm:p-6">
         <div className="space-y-6">
           {allMcqs.map((q, idx) => {
             const chosen = answers[q.question]
@@ -400,29 +408,61 @@ function QuizTab({ lectureId, url }) {
         </div>
 
         {err && <div className="mt-6"><InfoBox tone="error">{err}</InfoBox></div>}
-
-        {!result && (
-          <div className="mt-8 border-t border-line pt-6">
-            <button
-              className="btn btn-primary w-full !px-8 !py-3.5 sm:w-auto"
-              disabled={submitting || answeredCount < totalQuestions}
-              onClick={handleSubmit}
-            >
-              {submitting ? (
-                <>
-                  <ButtonSpinner />
-                  <span>Submitting…</span>
-                </>
-              ) : (
-                `Submit quiz (${answeredCount}/${totalQuestions} answered)`
-              )}
-            </button>
-          </div>
-        )}
       </div>
+      </div>
+
+      {/* Submit button sits on the page background, outside the card */}
+      {!result && (
+        <div className="shrink-0">
+          <button
+            className="btn btn-primary w-full !px-8 !py-3.5 sm:w-auto"
+            disabled={submitting}
+            onClick={handleSubmitClick}
+          >
+            {submitting ? (
+              <>
+                <ButtonSpinner />
+                <span>Submitting…</span>
+              </>
+            ) : (
+              `Submit quiz (${answeredCount}/${totalQuestions} answered)`
+            )}
+          </button>
+                </div>
+      )}
+
+      {showWarning && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="quiz-warning-title"
+        >
+          <div className="card animate-in w-full max-w-md bg-white p-6">
+            <h3 id="quiz-warning-title" className="text-lg font-bold text-ink">
+              Submit with unanswered questions?
+            </h3>
+            <p className="mt-3 text-base text-ink">
+              You have attempted {answeredCount} of {totalQuestions} {totalQuestions === 1 ? 'question' : 'questions'}.
+            </p>
+            <p className="mt-1 text-base text-ink-soft">
+              You still have {totalQuestions - answeredCount} {totalQuestions - answeredCount === 1 ? 'question' : 'questions'} left to attempt.
+            </p>
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button className="btn" onClick={() => setShowWarning(false)}>
+                Go back
+              </button>
+              <button className="btn btn-primary" onClick={handleSubmit}>
+                Submit anyway
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
+
 
 function SubtitlesTab({ srtUrl, vttUrl, filename }) {
   const [downloading, setDownloading] = useState(null) // 'srt' | 'vtt' | null
