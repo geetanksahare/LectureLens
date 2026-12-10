@@ -133,22 +133,27 @@ export default function History() {
         <div className="space-y-3">
           {filtered.map((lec, i) => {
             const isDone = lec.status === 'done'
-            const open = () => isDone && navigate(`/history/${lec.id}`)
+            const isProcessing = lec.status !== 'done' && lec.status !== 'failed'
+            const isClickable = isDone || isProcessing
+            const open = () => {
+              if (isDone) navigate(`/history/${lec.id}`)
+              else if (isProcessing) navigate(`/process?lecture=${lec.id}`)
+            }
             return (
               <div
                 key={lec.id}
                 onClick={open}
                 onKeyDown={(e) => {
-                  if (isDone && (e.key === 'Enter' || e.key === ' ')) {
+                  if (isClickable && (e.key === 'Enter' || e.key === ' ')) {
                     e.preventDefault()
                     open()
                   }
                 }}
-                role={isDone ? 'button' : undefined}
-                tabIndex={isDone ? 0 : undefined}
+                role={isClickable ? 'button' : undefined}
+                tabIndex={isClickable ? 0 : undefined}
                 style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}
                 className={`rise card group flex flex-col justify-between p-4 sm:flex-row sm:items-center sm:p-5 ${
-                  isDone ? 'card-hover cursor-pointer' : 'cursor-default'
+                  isClickable ? 'card-hover cursor-pointer' : 'cursor-default'
                 }`}
               >
                 <div className="flex min-w-0 flex-1 items-start sm:items-center">
@@ -193,7 +198,7 @@ export default function History() {
                 </div>
                 <div className="mt-4 flex shrink-0 items-center gap-4 pl-16 sm:ml-4 sm:mt-0 sm:pl-0">
                   <StatusBadge status={lec.status} />
-                  {isDone && (
+                  {isClickable && (
                     <svg
                       className="h-5 w-5 text-ink-muted transition-all group-hover:translate-x-0.5 group-hover:text-brand-600"
                       fill="none"

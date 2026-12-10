@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../lib/api'
 
 // SVG Icons
@@ -81,6 +81,7 @@ function StepIndicator({ current }) {
 
 export default function ProcessLecture() {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const fileRef  = useRef(null)
   const pollRef  = useRef(null)
   const abortRef = useRef(null)
@@ -96,6 +97,7 @@ export default function ProcessLecture() {
   const [progress, setProgress] = useState(0)
   const [progressStage, setProgressStage] = useState('')
   const [processingSeconds, setProcessingSeconds] = useState(null)
+  const [resumed, setResumed] = useState(null) // { filename, outputs } when opened from history
 
   const startPolling = useCallback((id) => {
     if (pollRef.current) clearInterval(pollRef.current)
@@ -114,6 +116,27 @@ export default function ProcessLecture() {
   useEffect(() => () => {
     if (pollRef.current) clearInterval(pollRef.current)
     if (abortRef.current) abortRef.current.abort()
+  }, [])
+
+  // Resume: /process?lecture=<id> jumps straight to that lecture's live progress
+  useEffect(() => {
+    const id = searchParams.get('lecture')
+    if (!id) return
+    let cancelled = false
+    api.getLecture(id)
+      .then(d => {
+        if (cancelled) return
+        setResumed({ filename: d.filename, outputs: d.requested_outputs ?? [] })
+        setJob({ lecture_id: d.lecture_id, status: d.status, duplicate: false })
+        setPollStatus(d.status)
+        setProgress(d.progress_pct ?? 0)
+        setProgressStage(d.progress_stage ?? '')
+        setProcessingSeconds(d.processing_seconds ?? null)
+        if (d.status !== 'done' && d.status !== 'failed') startPolling(d.lecture_id)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function toggleOutput(id) {
@@ -142,6 +165,7 @@ export default function ProcessLecture() {
         onProgress: setUploadProgress,
       })
       setJob(result)
+      setSearchParams({ lecture: result.lecture_id }, { replace: true })
       setPollStatus(result.status)
       setProgress(result.progress_pct ?? 0)
       setProgressStage(result.progress_stage ?? '')
@@ -382,7 +406,7 @@ export default function ProcessLecture() {
         </>
       ) : (
         /* Job progress */
-        <div className="card animate-in mx-auto max-w-2xl p-6 sm:p-8">
+        <div className="card animate-in w-full p-6 sm:p-8">
           {job.duplicate && (
             <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900">
               <svg className="mt-0.5 h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
@@ -395,9 +419,9 @@ export default function ProcessLecture() {
               <PlayCircleIcon />
             </div>
             <div className="min-w-0 flex-1">
-              <h3 className="truncate text-lg font-bold text-ink">{file?.name ?? 'Lecture'}</h3>
+              <h3 className="truncate text-lg font-bold text-ink">{file?.name ?? resumed?.filename ?? 'Lecture'}</h3>
               <div className="mt-2 flex flex-wrap gap-2">
-                {outputs.map(o => (
+                {(resumed?.outputs ?? outputs).map(o => (
                   <span key={o} className="rounded-md bg-black/[0.05] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-ink-soft">
                     {o}
                   </span>
