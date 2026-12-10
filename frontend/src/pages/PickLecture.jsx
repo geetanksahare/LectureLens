@@ -13,6 +13,13 @@ const SERVICES = {
   chat:       { title: 'Lecture Companion',   icon: 'tutor',      outputId: null,         text: 'Which lecture do you want to ask questions about?' },
 }
 
+const SearchIcon = ({ className = '', size = 20 }) => (
+  <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="11" cy="11" r="8" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+)
+
 export default function PickLecture() {
   const { service } = useParams()
   const navigate = useNavigate()
@@ -58,7 +65,7 @@ export default function PickLecture() {
   )
 
   return (
-    <div className="max-w-4xl">
+    <div className="mx-auto w-full max-w-5xl">
       <Link
         to="/"
         className="link-underline group mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink"
@@ -81,14 +88,17 @@ export default function PickLecture() {
       </div>
 
       {available.length > 0 && (
-        <input
-          type="text"
-          aria-label="Search lectures"
-          className="input mb-6"
-          placeholder="Search lectures…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <div className="relative mb-6">
+          <SearchIcon className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted" />
+          <input
+            type="text"
+            aria-label="Search lectures"
+            className="input !pl-11"
+            placeholder="Search lectures…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
       )}
 
       {loading ? (
@@ -123,7 +133,7 @@ export default function PickLecture() {
           <p className="font-semibold text-ink">No lectures match "{search}".</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="scroll-box max-h-[600px] space-y-3 p-1 pr-3">
           {filtered.map((lec, i) => (
             <div
               key={lec.id}

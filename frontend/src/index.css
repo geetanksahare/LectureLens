@@ -697,3 +697,34 @@ html.theme-fade *::after {
   --color-amber-700: #fbbf24;
   --color-amber-900: #fde68a;
 }
+
+/* Scrollable output boxes */
+.scroll-box {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.scroll-box::-webkit-scrollbar {
+  width: 12px;
+}
+.scroll-box::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 999px;
+  margin: 10px 0;
+}
+.scroll-box::-webkit-scrollbar-thumb {
+  background: #ff5a1f;
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+.scroll-box::-webkit-scrollbar-thumb:hover {
+  background: #e84a10;
+  background-clip: padding-box;
+}
+/* Firefox fallback */
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-box {
+    scrollbar-width: auto;
+    scrollbar-color: #ff5a1f rgba(0, 0, 0, 0.08);
+  }
+}

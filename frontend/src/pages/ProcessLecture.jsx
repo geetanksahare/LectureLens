@@ -50,7 +50,7 @@ const STEPS = {
 function StepIndicator({ current }) {
   const items = ['Upload video', 'Choose outputs', 'Process']
   return (
-    <ol className="mb-8 flex flex-wrap items-center gap-x-3 gap-y-2" aria-label="Progress">
+    <ol className="mb-10 flex flex-wrap items-center justify-center gap-x-3 gap-y-2" aria-label="Progress">
       {items.map((label, i) => {
         const n = i + 1
         const done = n < current
@@ -192,7 +192,7 @@ export default function ProcessLecture() {
   }
 
   return (
-    <div className="max-w-4xl">
+    <div className="mx-auto w-full max-w-6xl">
       <div className="mb-8">
         <p className="eyebrow rise mb-3">Process lecture</p>
         <h1 className="page-title rise rise-1">
@@ -278,14 +278,14 @@ export default function ProcessLecture() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="flex flex-wrap justify-center gap-4">
               {OUTPUT_OPTIONS.map((opt, i) => {
                 const sel = outputs.includes(opt.id)
                 return (
                   <label
                     key={opt.id}
                     style={{ animationDelay: `${i * 60}ms` }}
-                    className={`rise group relative flex cursor-pointer items-start rounded-2xl border-2 p-4 transition-all duration-300 hover:-translate-y-1
+                    className={`rise group relative flex w-full cursor-pointer flex-col items-start rounded-2xl border-2 p-5 transition-all duration-300 hover:-translate-y-1 sm:w-[calc(50%-0.5rem)] md:w-[calc(33.333%-0.667rem)] xl:w-[calc(20%-0.8rem)]
                       ${sel
                         ? 'border-brand-500 bg-brand-50 shadow-lg shadow-brand-500/15'
                         : 'border-line bg-white hover:border-brand-300 hover:shadow-lg'}
@@ -299,14 +299,14 @@ export default function ProcessLecture() {
                     />
 
                     <div
-                      className={`mr-4 shrink-0 rounded-xl p-2.5 transition-all duration-300 group-hover:scale-110 group-hover:-rotate-3 ${
+                      className={`mb-4 shrink-0 rounded-xl p-2.5 transition-all duration-300 group-hover:scale-110 group-hover:-rotate-3 ${
                         sel ? 'bg-brand-500 text-ink shadow-md' : 'bg-black/[0.05] text-ink-muted'
                       }`}
                     >
                       {opt.icon}
                     </div>
 
-                    <div className="min-w-0 flex-1 pr-7">
+                    <div className="min-w-0 w-full">
                       <div className="truncate text-sm font-bold text-ink">{opt.label}</div>
                       <div className="mt-1 text-xs leading-relaxed text-ink-soft">{opt.desc}</div>
                     </div>
@@ -350,11 +350,11 @@ export default function ProcessLecture() {
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
+          <div className="flex w-full items-center gap-3 border-t border-line pt-6">
             <button
               disabled={uploading || !file}
               onClick={handleSubmit}
-              className="btn btn-primary !px-6 !py-3"
+              className="btn btn-primary flex-1 justify-center !px-6 !py-4"
             >
               {uploading ? (
                 <>
@@ -369,12 +369,12 @@ export default function ProcessLecture() {
               )}
             </button>
             {uploading && (
-              <button className="btn btn-danger !px-6 !py-3" onClick={handleCancelUpload}>
+              <button className="btn btn-danger shrink-0 !px-6 !py-4" onClick={handleCancelUpload}>
                 Cancel Upload
               </button>
             )}
             {file && !uploading && (
-              <button className="btn btn-ghost !px-6 !py-3" onClick={() => setFile(null)}>
+              <button className="btn btn-ghost shrink-0 !px-6 !py-4" onClick={() => setFile(null)}>
                 Clear
               </button>
             )}

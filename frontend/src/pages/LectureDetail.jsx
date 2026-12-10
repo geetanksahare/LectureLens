@@ -65,6 +65,14 @@ function DownloadIcon() {
   )
 }
 
+function ScrollBox({ children }) {
+  return (
+    <div className="card scroll-box h-[600px] p-4 sm:p-6">
+      {children}
+    </div>
+  )
+}
+
 // ── Tabs ──────────────────────────────────────────────────────────
 function TranscriptTab({ url }) {
   const [segments, setSegments] = useState(null)
@@ -83,7 +91,7 @@ function TranscriptTab({ url }) {
   if (segments.length === 0) return <InfoBox tone="neutral">No segments found.</InfoBox>
 
   return (
-    <div className="card p-3 sm:p-4">
+    <div>
       {segments.map((seg, i) => (
         <div key={i} className="group flex gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-brand-50">
           <span className="w-14 shrink-0 pt-1 font-mono text-xs font-medium text-brand-700 transition-colors group-hover:text-brand-600">
@@ -143,7 +151,7 @@ function SummaryTab({ url }) {
       {chunks.length === 0 ? (
         <InfoBox tone="neutral">No summary found.</InfoBox>
       ) : (
-        <div key={mode} className="card animate-in p-6 sm:p-8">
+        <div key={mode} className="animate-in">
           <p className="whitespace-pre-wrap text-base leading-relaxed text-ink">{fullText}</p>
         </div>
       )}
@@ -245,167 +253,173 @@ function QuizTab({ lectureId, url }) {
   const progressPct = Math.round((answeredCount / totalQuestions) * 100)
 
   return (
-    <div className="max-w-3xl">
-      {result ? (
-        <div className={`animate-in mb-8 flex items-center gap-5 rounded-2xl border-2 p-6 ${pct >= 70 ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
-          <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${pct >= 70 ? 'bg-emerald-500 text-white' : 'bg-gold-400 text-ink'}`}>
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              {pct >= 70 ? <path d="m5 13 4 4L19 7" /> : <><path d="M12 8v5" /><path d="M12 16.5h.01" /><circle cx="12" cy="12" r="9" /></>}
-            </svg>
-          </div>
-          <div>
-            <div className="text-lg font-bold">Quiz completed</div>
-            <div className="mt-0.5 text-sm font-medium">
-              You scored {result.score} out of {result.total_questions} ({pct}%).
+    <div className="card flex h-[600px] flex-col overflow-hidden">
+      {/* Fixed header: never scrolls */}
+      <div className="shrink-0 border-b border-line bg-white px-4 py-4 sm:px-6">
+        {result ? (
+          <div className={`animate-in flex items-center gap-4 rounded-2xl border-2 p-4 ${pct >= 70 ? 'border-emerald-300 bg-emerald-50 text-emerald-900' : 'border-amber-300 bg-amber-50 text-amber-900'}`}>
+            <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${pct >= 70 ? 'bg-emerald-500 text-white' : 'bg-gold-400 text-ink'}`}>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {pct >= 70 ? <path d="m5 13 4 4L19 7" /> : <><path d="M12 8v5" /><path d="M12 16.5h.01" /><circle cx="12" cy="12" r="9" /></>}
+              </svg>
             </div>
-          </div>
-        </div>
-      ) : (
-        <div className="mb-6" role="status" aria-live="polite">
-          <div className="mb-2 flex items-center justify-between text-xs font-semibold text-ink-soft">
-            <span className="font-mono uppercase tracking-wider">Progress</span>
-            <span className="font-mono">{answeredCount}/{totalQuestions} answered</span>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-black/[0.06]">
-            <div className="h-full rounded-full bg-brand-500 transition-all duration-500 ease-out" style={{ width: `${progressPct}%` }} />
-          </div>
-        </div>
-      )}
-
-      <div className="space-y-6">
-        {allMcqs.map((q, idx) => {
-          const chosen = answers[q.question]
-          const res = resultMap[q.question]
-          const opts = q.options ?? {}
-
-          return (
-            <div key={`mcq-${idx}`} className="card p-5 sm:p-6">
-              <h4 className="mb-4 flex gap-2 text-lg font-bold leading-snug text-ink">
-                <span className="font-mono text-brand-600">{String(idx + 1).padStart(2, '0')}</span>
-                <span>{q.question}</span>
-              </h4>
-              <div className="space-y-3">
-                {Object.entries(opts).map(([key, text]) => {
-                  let borderClass = 'border-line bg-white hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md'
-                  let textClass = 'text-ink'
-                  let markerClass = 'bg-black/[0.06] text-ink-soft'
-
-                  if (result && res) {
-                    if (key === res.correct_answer) {
-                      borderClass = 'border-emerald-500 bg-emerald-50'
-                      textClass = 'text-emerald-900 font-medium'
-                      markerClass = 'bg-emerald-500 text-white'
-                    } else if (key === chosen && key !== res.correct_answer) {
-                      borderClass = 'border-rose-300 bg-rose-50'
-                      textClass = 'text-rose-900'
-                      markerClass = 'bg-rose-400 text-white'
-                    } else {
-                      borderClass = 'border-line bg-black/[0.02] opacity-60'
-                    }
-                  } else if (chosen === key) {
-                    borderClass = 'border-brand-500 bg-brand-50 shadow-md shadow-brand-500/10'
-                    textClass = 'text-ink font-medium'
-                    markerClass = 'bg-brand-500 text-ink'
-                  }
-
-                  return (
-                    <label key={key} className={`relative flex items-center rounded-xl border-2 p-4 pr-12 transition-all duration-200 ${borderClass} ${result ? 'cursor-default' : 'cursor-pointer'}`}>
-                      <input
-                        type="radio"
-                        name={`q-${idx}`}
-                        value={key}
-                        checked={chosen === key}
-                        disabled={!!result}
-                        onChange={() => setAnswers(prev => ({ ...prev, [q.question]: key }))}
-                        className="sr-only"
-                      />
-                      <span className={`mr-4 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold transition-colors ${markerClass}`}>
-                        {key}
-                      </span>
-                      <span className={`text-base leading-snug ${textClass}`}>{text}</span>
-
-                      {result && res && key === res.correct_answer && (
-                        <svg className="absolute right-4 h-6 w-6 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
-                      )}
-                      {result && res && key === chosen && key !== res.correct_answer && (
-                        <svg className="absolute right-4 h-6 w-6 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                      )}
-                    </label>
-                  )
-                })}
+            <div>
+              <div className="text-lg font-bold">Quiz completed</div>
+              <div className="mt-0.5 text-sm font-medium">
+                You scored {result.score} out of {result.total_questions} ({pct}%).
               </div>
-              {result && res?.explanation && (
-                <div className="animate-in mt-4 rounded-xl border border-line bg-canvas p-4 text-sm leading-relaxed text-ink-soft">
-                  <span className="eyebrow mb-1.5 block">Explanation</span>
-                  {res.explanation}
-                </div>
-              )}
             </div>
-          )
-        })}
-
-        {allShortAnswers.map((q, idx) => {
-          const typed = shortAnswers[q.question] || ''
-          const res = resultMap[q.question]
-
-          return (
-            <div key={`sa-${idx}`} className="card p-5 sm:p-6">
-              <h4 className="mb-4 flex gap-2 text-lg font-bold leading-snug text-ink">
-                <span className="font-mono text-brand-600">{String(allMcqs.length + idx + 1).padStart(2, '0')}</span>
-                <span>{q.question}</span>
-              </h4>
-
-              {!result ? (
-                <textarea
-                  className="input"
-                  rows={3}
-                  placeholder="Type your answer…"
-                  value={typed}
-                  onChange={(e) => setShortAnswers(prev => ({ ...prev, [q.question]: e.target.value }))}
-                />
-              ) : (
-                <div className="space-y-3">
-                  <div className={`rounded-xl border-2 p-4 ${res?.is_correct ? 'border-emerald-500 bg-emerald-50' : 'border-rose-300 bg-rose-50'}`}>
-                    <div className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Your answer</div>
-                    <div className="text-base text-ink">{res?.your_answer || <span className="italic text-ink-muted">No answer given</span>}</div>
-                  </div>
-                  <div className="rounded-xl border-2 border-emerald-500 bg-emerald-50 p-4">
-                    <div className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Model answer</div>
-                    <div className="text-base text-ink">{res?.model_answer}</div>
-                  </div>
-                  {res?.feedback && (
-                    <div className="rounded-xl border border-line bg-canvas p-4 text-sm leading-relaxed text-ink-soft">
-                      <span className="eyebrow mb-1.5 block">Feedback</span>
-                      {res.feedback}
-                    </div>
-                  )}
-                </div>
-              )}
+          </div>
+        ) : (
+          <div role="status" aria-live="polite">
+            <div className="mb-2 flex items-center justify-between text-xs font-semibold text-ink-soft">
+              <span className="font-mono uppercase tracking-wider">Progress</span>
+              <span className="font-mono">{answeredCount}/{totalQuestions} answered</span>
             </div>
-          )
-        })}
+            <div className="h-2 w-full overflow-hidden rounded-full bg-black/[0.06]">
+              <div className="h-full rounded-full bg-brand-500 transition-all duration-500 ease-out" style={{ width: `${progressPct}%` }} />
+            </div>
+          </div>
+        )}
       </div>
 
-      {err && <div className="mt-6"><InfoBox tone="error">{err}</InfoBox></div>}
+      {/* Scrolling area: only the questions move */}
+      <div className="scroll-box min-h-0 flex-1 p-4 sm:p-6">
+        <div className="space-y-6">
+          {allMcqs.map((q, idx) => {
+            const chosen = answers[q.question]
+            const res = resultMap[q.question]
+            const opts = q.options ?? {}
 
-      {!result && (
-        <div className="mt-8 border-t border-line pt-6">
-          <button
-            className="btn btn-primary w-full !px-8 !py-3.5 sm:w-auto"
-            disabled={submitting || answeredCount < totalQuestions}
-            onClick={handleSubmit}
-          >
-            {submitting ? (
-              <>
-                <ButtonSpinner />
-                <span>Submitting…</span>
-              </>
-            ) : (
-              `Submit quiz (${answeredCount}/${totalQuestions} answered)`
-            )}
-          </button>
+            return (
+              <div key={`mcq-${idx}`} className="card p-5 sm:p-6">
+                <h4 className="mb-4 flex gap-2 text-lg font-bold leading-snug text-ink">
+                  <span className="font-mono text-brand-600">{String(idx + 1).padStart(2, '0')}</span>
+                  <span>{q.question}</span>
+                </h4>
+                <div className="space-y-3">
+                  {Object.entries(opts).map(([key, text]) => {
+                    let borderClass = 'border-line bg-white hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md'
+                    let textClass = 'text-ink'
+                    let markerClass = 'bg-black/[0.06] text-ink-soft'
+
+                    if (result && res) {
+                      if (key === res.correct_answer) {
+                        borderClass = 'border-emerald-500 bg-emerald-50'
+                        textClass = 'text-emerald-900 font-medium'
+                        markerClass = 'bg-emerald-500 text-white'
+                      } else if (key === chosen && key !== res.correct_answer) {
+                        borderClass = 'border-rose-300 bg-rose-50'
+                        textClass = 'text-rose-900'
+                        markerClass = 'bg-rose-400 text-white'
+                      } else {
+                        borderClass = 'border-line bg-black/[0.02] opacity-60'
+                      }
+                    } else if (chosen === key) {
+                      borderClass = 'border-brand-500 bg-brand-50 shadow-md shadow-brand-500/10'
+                      textClass = 'text-ink font-medium'
+                      markerClass = 'bg-brand-500 text-ink'
+                    }
+
+                    return (
+                      <label key={key} className={`relative flex items-center rounded-xl border-2 p-4 pr-12 transition-all duration-200 ${borderClass} ${result ? 'cursor-default' : 'cursor-pointer'}`}>
+                        <input
+                          type="radio"
+                          name={`q-${idx}`}
+                          value={key}
+                          checked={chosen === key}
+                          disabled={!!result}
+                          onChange={() => setAnswers(prev => ({ ...prev, [q.question]: key }))}
+                          className="sr-only"
+                        />
+                        <span className={`mr-4 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold transition-colors ${markerClass}`}>
+                          {key}
+                        </span>
+                        <span className={`text-base leading-snug ${textClass}`}>{text}</span>
+
+                        {result && res && key === res.correct_answer && (
+                          <svg className="absolute right-4 h-6 w-6 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                        )}
+                        {result && res && key === chosen && key !== res.correct_answer && (
+                          <svg className="absolute right-4 h-6 w-6 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                        )}
+                      </label>
+                    )
+                  })}
+                </div>
+                {result && res?.explanation && (
+                  <div className="animate-in mt-4 rounded-xl border border-line bg-canvas p-4 text-sm leading-relaxed text-ink-soft">
+                    <span className="eyebrow mb-1.5 block">Explanation</span>
+                    {res.explanation}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+
+          {allShortAnswers.map((q, idx) => {
+            const typed = shortAnswers[q.question] || ''
+            const res = resultMap[q.question]
+
+            return (
+              <div key={`sa-${idx}`} className="card p-5 sm:p-6">
+                <h4 className="mb-4 flex gap-2 text-lg font-bold leading-snug text-ink">
+                  <span className="font-mono text-brand-600">{String(allMcqs.length + idx + 1).padStart(2, '0')}</span>
+                  <span>{q.question}</span>
+                </h4>
+
+                {!result ? (
+                  <textarea
+                    className="input"
+                    rows={3}
+                    placeholder="Type your answer…"
+                    value={typed}
+                    onChange={(e) => setShortAnswers(prev => ({ ...prev, [q.question]: e.target.value }))}
+                  />
+                ) : (
+                  <div className="space-y-3">
+                    <div className={`rounded-xl border-2 p-4 ${res?.is_correct ? 'border-emerald-500 bg-emerald-50' : 'border-rose-300 bg-rose-50'}`}>
+                      <div className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Your answer</div>
+                      <div className="text-base text-ink">{res?.your_answer || <span className="italic text-ink-muted">No answer given</span>}</div>
+                    </div>
+                    <div className="rounded-xl border-2 border-emerald-500 bg-emerald-50 p-4">
+                      <div className="mb-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Model answer</div>
+                      <div className="text-base text-ink">{res?.model_answer}</div>
+                    </div>
+                    {res?.feedback && (
+                      <div className="rounded-xl border border-line bg-canvas p-4 text-sm leading-relaxed text-ink-soft">
+                        <span className="eyebrow mb-1.5 block">Feedback</span>
+                        {res.feedback}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </div>
-      )}
+
+        {err && <div className="mt-6"><InfoBox tone="error">{err}</InfoBox></div>}
+
+        {!result && (
+          <div className="mt-8 border-t border-line pt-6">
+            <button
+              className="btn btn-primary w-full !px-8 !py-3.5 sm:w-auto"
+              disabled={submitting || answeredCount < totalQuestions}
+              onClick={handleSubmit}
+            >
+              {submitting ? (
+                <>
+                  <ButtonSpinner />
+                  <span>Submitting…</span>
+                </>
+              ) : (
+                `Submit quiz (${answeredCount}/${totalQuestions} answered)`
+              )}
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -468,9 +482,13 @@ function ChatTab({ lectureId }) {
   const [messages, setMessages] = useState([]) // { role: 'user'|'assistant', text, timestamps }
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const bottomRef = useRef(null)
+  const scrollBoxRef = useRef(null)
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
+  useEffect(() => {
+    if (messages.length === 0) return   // don't scroll on first open
+    const box = scrollBoxRef.current
+    if (box) box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' })
+  }, [messages, loading])
 
   async function send() {
     const q = input.trim()
@@ -491,7 +509,7 @@ function ChatTab({ lectureId }) {
   function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }
 
   return (
-    <div className="card flex h-[600px] max-w-4xl flex-col overflow-hidden">
+    <div className="card flex h-[600px] flex-col overflow-hidden">
       <div className="flex items-center gap-3 border-b border-line bg-brand-50/60 p-4">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-500 text-ink">
           <FeatureIcon name="tutor" size={20} />
@@ -502,7 +520,7 @@ function ChatTab({ lectureId }) {
         </div>
       </div>
 
-      <div className="flex-1 space-y-5 overflow-y-auto bg-canvas/60 p-4 sm:p-6">
+      <div ref={scrollBoxRef} className="scroll-box flex-1 space-y-5 overflow-y-auto bg-canvas/60 p-4 sm:p-6">
         {messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center text-center text-ink-muted">
             <div className="float mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-100 text-brand-600">
@@ -522,7 +540,7 @@ function ChatTab({ lectureId }) {
               {m.timestamps?.length > 0 && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
                   <span className="text-xs font-semibold text-ink-muted">Sources:</span>
-                                    {[...m.timestamps]
+                  {[...m.timestamps]
                     .sort((a, b) => a.start - b.start)
                     .map((t, idx) => (
                       <span key={idx} className="rounded-md bg-brand-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-700">
@@ -543,7 +561,6 @@ function ChatTab({ lectureId }) {
             </div>
           </div>
         )}
-        <div ref={bottomRef} />
       </div>
 
       <div className="border-t border-line bg-white p-4">
@@ -602,6 +619,10 @@ export default function LectureDetail() {
       .finally(() => setLoading(false))
   }, [lectureId])
 
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [lectureId])
+
   // Compute these safely even before `lecture` has loaded
   const outputs = lecture?.outputs ?? {}
   const available = new Set(Object.keys(outputs))
@@ -621,10 +642,11 @@ export default function LectureDetail() {
   const shownTabs = only ? visibleTabs.filter(t => t.id === only) : visibleTabs
 
   useEffect(() => {
+    if (!lecture) return   // wait until the lecture has loaded
     if (shownTabs.length > 0 && !shownTabs.find(t => t.id === activeTab)) {
       setActiveTab(shownTabs[0].id)
     }
-  }, [shownTabs, activeTab])
+  }, [lecture, shownTabs, activeTab])
 
   if (loading) return (
     <div className="max-w-5xl" role="status" aria-label="Loading lecture details">
@@ -640,63 +662,69 @@ export default function LectureDetail() {
   if (!lecture) return null
 
   return (
-    <div className="max-w-5xl">
-      <Link
-        to={only ? `/pick/${only}` : '/history'}
-        className="link-underline group mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink"
-      >
-        <svg className="h-4 w-4 transition-transform group-hover:-translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
-        {only ? 'Back to lectures' : 'Back to History'}
-      </Link>
+    <div>
+      {/* Header: stays left, unchanged */}
+      <div className="max-w-5xl">
+        <Link
+          to={only ? `/pick/${only}` : '/history'}
+          className="link-underline group mb-6 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink"
+        >
+          <svg className="h-4 w-4 transition-transform group-hover:-translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+          {only ? 'Back to lectures' : 'Back to History'}
+        </Link>
 
-      <div className="mb-8">
-        <p className="eyebrow rise mb-3">{only ? (TABS.find(t => t.id === only)?.label ?? 'Lecture') : 'Lecture'}</p>
-        <h1 className="page-title rise rise-1 break-words">{lecture.filename}</h1>
-        <p className="rise rise-2 mt-3 flex items-center font-mono text-xs text-ink-muted">
-          <svg className="mr-1.5 h-4 w-4 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-          {lecture.processed_at ? new Date(lecture.processed_at).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) : 'Unknown date'}
-        </p>
+        <div className="mb-8">
+          <p className="eyebrow rise mb-3">{only ? (TABS.find(t => t.id === only)?.label ?? 'Lecture') : 'Lecture'}</p>
+          <h1 className="page-title rise rise-1 break-words">{lecture.filename}</h1>
+          <p className="rise rise-2 mt-3 flex items-center font-mono text-xs text-ink-muted">
+            <svg className="mr-1.5 h-4 w-4 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+            {lecture.processed_at ? new Date(lecture.processed_at).toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }) : 'Unknown date'}
+          </p>
+        </div>
       </div>
 
-      {!only && (
-        <div className="mb-8 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex min-w-max gap-1" role="tablist">
-            {shownTabs.map(t => {
-              const isActive = activeTab === t.id
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  className={`group relative flex items-center gap-2 whitespace-nowrap px-5 py-3.5 text-sm font-semibold transition-colors ${
-                    isActive ? 'text-ink' : 'text-ink-muted hover:text-ink'
-                  }`}
-                  onClick={() => setActiveTab(t.id)}
-                >
-                  <span className={`transition-all duration-200 group-hover:-rotate-6 group-hover:scale-110 ${isActive ? 'text-brand-600' : ''}`}>
-                    <FeatureIcon name={t.icon} size={18} />
-                  </span>
-                  <span>{t.label}</span>
-                  <span
-                    className={`absolute inset-x-3 bottom-0 h-[3px] origin-left rounded-t-full bg-brand-500 transition-transform duration-300 ${
-                      isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'
+      {/* Output section: full content width */}
+      <div className="w-full">
+        {!only && (
+          <div className="mb-8 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex w-full min-w-max" role="tablist">
+              {shownTabs.map(t => {
+                const isActive = activeTab === t.id
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={`group relative flex flex-1 items-center justify-center gap-2 whitespace-nowrap px-5 py-3.5 text-sm font-semibold transition-colors ${
+                      isActive ? 'text-ink' : 'text-ink-muted hover:text-ink'
                     }`}
-                  />
-                </button>
-              )
-            })}
+                    onClick={() => setActiveTab(t.id)}
+                  >
+                    <span className={`transition-all duration-200 group-hover:-rotate-6 group-hover:scale-110 ${isActive ? 'text-brand-600' : ''}`}>
+                      <FeatureIcon name={t.icon} size={18} />
+                    </span>
+                    <span>{t.label}</span>
+                    <span
+                      className={`absolute inset-x-3 bottom-0 h-[3px] origin-left rounded-t-full bg-brand-500 transition-transform duration-300 ${
+                        isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-50'
+                      }`}
+                    />
+                  </button>
+                )
+              })}
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <div key={activeTab} className="animate-in pb-12">
-        {activeTab === 'transcript' && <TranscriptTab url={outputs.transcript?.url} />}
-        {activeTab === 'summary'    && <SummaryTab url={outputs.summary?.url} />}
-        {activeTab === 'glossary'   && <GlossaryTab url={outputs.glossary?.url} />}
-        {activeTab === 'quiz'       && <QuizTab lectureId={lectureId} url={outputs.quiz?.url} />}
-        {activeTab === 'subtitles'  && <SubtitlesTab srtUrl={outputs.subtitles_srt?.url} vttUrl={outputs.subtitles_vtt?.url} filename={lecture.filename} />}
-        {activeTab === 'chat'       && <ChatTab lectureId={lectureId} />}
+        <div key={activeTab} className="animate-in pb-12">
+          {activeTab === 'transcript' && <ScrollBox><TranscriptTab url={outputs.transcript?.url} /></ScrollBox>}
+          {activeTab === 'summary'    && <ScrollBox><SummaryTab url={outputs.summary?.url} /></ScrollBox>}
+          {activeTab === 'glossary'   && <ScrollBox><GlossaryTab url={outputs.glossary?.url} /></ScrollBox>}
+          {activeTab === 'quiz'       && <QuizTab lectureId={lectureId} url={outputs.quiz?.url} />}
+          {activeTab === 'subtitles'  && <SubtitlesTab srtUrl={outputs.subtitles_srt?.url} vttUrl={outputs.subtitles_vtt?.url} filename={lecture.filename} />}
+          {activeTab === 'chat'       && <ChatTab lectureId={lectureId} />}
+        </div>
       </div>
     </div>
   )
