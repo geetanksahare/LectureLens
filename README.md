@@ -705,4 +705,4 @@ Developed as a Final Year B.Tech project.
 
 ## License
 
-This project is developed for educational and research purposes.
+Released under the [MIT License](LICENSE).
